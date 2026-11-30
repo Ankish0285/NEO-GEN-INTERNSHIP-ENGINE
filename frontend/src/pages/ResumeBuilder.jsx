@@ -438,6 +438,19 @@ const ResumeBuilderInner = () => {
     /* two rAFs so layout fully reflows at new width */
     await new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res)));
 
+    /* inject page-break-inside: avoid on all section blocks before capture */
+    const avoidBreakEls = Array.from(pdfRoot.querySelectorAll('div, p, li, h1, h2, h3, h4'));
+    const prevBreakStyles = avoidBreakEls.map(el => ({
+      el,
+      pageBreakInside: el.style.pageBreakInside,
+      breakInside: el.style.breakInside,
+    }));
+    avoidBreakEls.forEach(el => {
+      el.style.pageBreakInside = 'avoid';
+      el.style.breakInside = 'avoid';
+    });
+    await new Promise(res => requestAnimationFrame(res));
+
     try {
       const { default: html2canvas } = await import('html2canvas');
       const { jsPDF } = await import('jspdf');
@@ -458,32 +471,91 @@ const ResumeBuilderInner = () => {
       const A4_W = 210;
       const A4_H = 297;
 
-      const imgW = canvas.width;
+      const imgW = canvas.width;   /* pixels at scale:2 */
       const imgH = canvas.height;
 
-      /* scale image to fit A4 width */
-      const ratio = A4_W / imgW;
-      const scaledH = imgH * ratio;
+      /* px per mm at canvas scale */
+      const pxPerMm = imgW / A4_W;
+      /* A4 page height in canvas pixels */
+      const pageHeightPx = A4_H * pxPerMm;
 
-      /* split into pages */
-      const pageCount = Math.ceil(scaledH / A4_H);
+      /* ── Smart page-break detection ──────────────────────────────
+         Find all block-level children of the resume root.
+         For each one, record its top/bottom in canvas-pixel space.
+         When a page boundary would cut through a block, push the
+         break to just BEFORE that block starts (never mid-block).
+      ─────────────────────────────────────────────────────────── */
+      const rootRect = pdfRoot.getBoundingClientRect();
+      /* scale factor: canvas px per screen px */
+      const screenToPx = canvas.width / rootRect.width;
+
+      /* Collect all leaf-ish blocks (sections and their direct children) */
+      const blockEls = Array.from(
+        pdfRoot.querySelectorAll(
+          '[style*="margin-bottom"], h1, h2, h3, p, .resume-section, div > div'
+        )
+      ).filter(el => {
+        const r = el.getBoundingClientRect();
+        return r.height > 0 && r.height < rootRect.height * 0.8;
+      });
+
+      /* Build sorted list of block boundaries in canvas-px */
+      const blockBounds = blockEls.map(el => {
+        const r = el.getBoundingClientRect();
+        return {
+          top:    (r.top    - rootRect.top)  * screenToPx,
+          bottom: (r.bottom - rootRect.top) * screenToPx,
+        };
+      }).sort((a, b) => a.top - b.top);
+
+      /* Generate smart page-break positions */
+      const pageBreaks = [0]; /* start of first page (canvas px) */
+      let pageStart = 0;
+
+      while (pageStart < imgH) {
+        const idealEnd = pageStart + pageHeightPx;
+        if (idealEnd >= imgH) break; /* last (partial) page */
+
+        /* Find a block whose top is just AT or just BEFORE idealEnd —
+           try to break BEFORE this block so it starts fresh on next page.
+           Search backward from idealEnd to find the nearest safe break. */
+        let breakAt = idealEnd;
+
+        /* Look for any block that straddles idealEnd */
+        for (const b of blockBounds) {
+          if (b.top < idealEnd && b.bottom > idealEnd) {
+            /* This block is split — break BEFORE it */
+            breakAt = Math.max(b.top - 4 * screenToPx, pageStart + pageHeightPx * 0.5);
+            break;
+          }
+        }
+
+        pageBreaks.push(breakAt);
+        pageStart = breakAt;
+      }
+      pageBreaks.push(imgH); /* end sentinel */
+
       const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
 
-      for (let page = 0; page < pageCount; page++) {
-        if (page > 0) pdf.addPage();
-        const srcY = page * (A4_H / ratio);
-        const srcH = Math.min(A4_H / ratio, imgH - srcY);
+      for (let i = 0; i < pageBreaks.length - 1; i++) {
+        if (i > 0) pdf.addPage();
 
-        /* create a slice canvas for this page */
+        const srcY = pageBreaks[i];
+        const srcH = pageBreaks[i + 1] - srcY;
+        if (srcH <= 0) continue;
+
         const sliceCanvas = document.createElement('canvas');
         sliceCanvas.width  = imgW;
-        sliceCanvas.height = srcH;
+        sliceCanvas.height = Math.ceil(srcH);
         const ctx = sliceCanvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, sliceCanvas.width, sliceCanvas.height);
         ctx.drawImage(canvas, 0, srcY, imgW, srcH, 0, 0, imgW, srcH);
 
         const sliceData = sliceCanvas.toDataURL('image/jpeg', 0.95);
-        const sliceH    = srcH * ratio; /* mm height of this slice */
-        pdf.addImage(sliceData, 'JPEG', 0, 0, A4_W, sliceH);
+        /* Height in mm: preserve aspect ratio */
+        const sliceHmm = (srcH / pxPerMm);
+        pdf.addImage(sliceData, 'JPEG', 0, 0, A4_W, sliceHmm);
       }
 
       const filename = `${(resumeData.name || 'Resume').replace(/\s+/g, '_')}_Resume.pdf`;
@@ -497,6 +569,11 @@ const ResumeBuilderInner = () => {
 
     /* restore offscreen styles */
     Object.assign(pdfRoot.style, prevStyle);
+    /* restore page-break-inside styles */
+    prevBreakStyles.forEach(({ el, pageBreakInside, breakInside }) => {
+      el.style.pageBreakInside = pageBreakInside;
+      el.style.breakInside = breakInside;
+    });
     setPrinting(false);
   };
 
