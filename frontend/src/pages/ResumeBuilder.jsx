@@ -31,17 +31,19 @@ import Navbar from '../components/Navbar';
    Key principle: hide everything except #resume-preview-printable.
    The element is ALWAYS in the DOM and always visible — no toggling needed.
 ───────────────────────────────────────────────────────────────────────────── */
-const PRINT_STYLE_ID = 'resume-print-style-v4';
+const PRINT_STYLE_ID = 'resume-print-style-v5';
 
 function ensurePrintStyles() {
-  if (document.getElementById(PRINT_STYLE_ID)) return;
+  // Always remove old style and re-inject to avoid stale cache
+  const existing = document.getElementById(PRINT_STYLE_ID);
+  if (existing) existing.remove();
   const style = document.createElement('style');
   style.id = PRINT_STYLE_ID;
   style.textContent = `
     @media print {
       @page {
         size: A4 portrait;
-        margin: 12mm 14mm 12mm 14mm;
+        margin: 10mm 12mm 10mm 12mm;
       }
 
       *, *::before, *::after {
@@ -54,31 +56,57 @@ function ensurePrintStyles() {
         margin: 0 !important;
         padding: 0 !important;
         background: #fff !important;
+        width: 100% !important;
+        height: auto !important;
       }
 
+      /* Step 1: hide everything */
       body > * {
         display: none !important;
       }
 
-      #resume-page-root {
+      /* Step 2: show only the page root */
+      body > #resume-page-root {
         display: block !important;
       }
 
-      #resume-main-layout, nav, header, [data-print-hide="true"] {
+      /* Step 3: inside page root, hide layout elements */
+      #resume-page-root > * {
         display: none !important;
       }
 
+      /* Step 4: show ONLY the offscreen PDF element */
       #resume-pdf-offscreen {
         display: block !important;
         position: static !important;
-        visibility: visible !important;
         left: auto !important;
         top: auto !important;
         width: 100% !important;
+        min-width: unset !important;
+        height: auto !important;
+        min-height: unset !important;
+        overflow: visible !important;
+        opacity: 1 !important;
+        visibility: visible !important;
         pointer-events: auto !important;
         z-index: auto !important;
+        transform: none !important;
+        clip: auto !important;
+        clip-path: none !important;
+        background: #fff !important;
+        padding: 0 !important;
+        margin: 0 !important;
       }
 
+      /* Step 5: make all children inside visible */
+      #resume-pdf-offscreen,
+      #resume-pdf-offscreen * {
+        visibility: visible !important;
+        opacity: 1 !important;
+        overflow: visible !important;
+      }
+
+      /* Step 6: clean up template wrapper */
       #resume-print-root {
         width: 100% !important;
         margin: 0 !important;
@@ -91,14 +119,6 @@ function ensurePrintStyles() {
       img {
         max-width: 100% !important;
         page-break-inside: avoid !important;
-      }
-
-      * {
-        overflow: visible !important;
-      }
-
-      #resume-access-overlay {
-        display: none !important;
       }
     }
   `;
