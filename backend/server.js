@@ -111,6 +111,8 @@ app.use('/api/applications', require('./routes/applicationRoutes'));
 app.use('/api/profile', require('./routes/profileRoutes'));
 app.use('/api/dashboard', require('./routes/dashboardRoutes'));
 app.use('/api/resume', require('./routes/atsRoutes'));
+app.use('/api/resume-data', require('./routes/resumeBuilderRoutes'));
+console.log('[Routes] Resume Builder Data API → /api/resume-data'.cyan);
 app.use('/api/upload', require('./routes/uploadRoutes'));
 app.use('/api/stories', require('./routes/successStoryRoutes'));
 app.use('/api/site-settings', require('./routes/siteSettingsRoutes'));
