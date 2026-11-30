@@ -41,7 +41,7 @@ const TemplateSoftwareEngineer = ({ data = {} }) => {
     <div id="resume-print-root" style={{
       fontFamily: "'Arial', 'Helvetica Neue', sans-serif",
       fontSize: '10.5pt', lineHeight: '1.4', color: '#111',
-      maxWidth: '800px', margin: '0 auto', padding: '30px 40px', background: '#fff',
+      width: '210mm', padding: '30px 40px', background: '#fff',
     }}>
       {/* Header */}
       <div style={{ borderLeft: `4px solid ${GREEN}`, paddingLeft: '14px', marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '16px' }}>

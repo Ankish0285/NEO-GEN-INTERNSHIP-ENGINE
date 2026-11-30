@@ -42,7 +42,7 @@ const TemplateExecutive = ({ data = {} }) => {
     <div id="resume-print-root" style={{
       fontFamily: "'Georgia', 'Times New Roman', serif",
       fontSize: '10.5pt', lineHeight: '1.5', color: '#1c1917',
-      maxWidth: '800px', margin: '0 auto', background: '#fff',
+      width: '210mm', background: '#fff',
     }}>
       {/* Bold amber header */}
       <div style={{ background: AMBER, color: '#fff', padding: '26px 40px 20px', marginBottom: '22px' }}>

@@ -61,7 +61,7 @@ const TemplateModernATS = ({ data = {} }) => {
     <div id="resume-print-root" style={{
       fontFamily: "'Arial', 'Helvetica Neue', sans-serif",
       fontSize: '10.5pt', lineHeight: '1.45', color: '#111',
-      maxWidth: '800px', margin: '0 auto', padding: '36px 40px',
+      width: '210mm', padding: '36px 40px',
       background: '#fff',
     }}>
       {/* Header */}

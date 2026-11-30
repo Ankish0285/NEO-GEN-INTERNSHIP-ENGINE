@@ -39,7 +39,7 @@ const TemplateProfessional = ({ data = {} }) => {
     <div id="resume-print-root" style={{
       fontFamily: "'Georgia', 'Times New Roman', serif",
       fontSize: '10.5pt', lineHeight: '1.5', color: '#1a1a1a',
-      maxWidth: '800px', margin: '0 auto', background: '#fff',
+      width: '210mm', background: '#fff',
     }}>
       {/* Blue header band */}
       <div style={{ background: BLUE, color: '#fff', padding: '28px 40px 22px', marginBottom: '24px' }}>

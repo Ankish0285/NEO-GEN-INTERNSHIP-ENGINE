@@ -41,7 +41,7 @@ const TemplateStudentFresher = ({ data = {} }) => {
     <div id="resume-print-root" style={{
       fontFamily: "'Arial', 'Helvetica Neue', sans-serif",
       fontSize: '10.5pt', lineHeight: '1.5', color: '#111',
-      maxWidth: '800px', margin: '0 auto', padding: '30px 40px', background: '#fff',
+      width: '210mm', padding: '30px 40px', background: '#fff',
     }}>
       {/* Header */}
       <div style={{ textAlign: 'center', marginBottom: '20px', paddingBottom: '14px', borderBottom: `2px solid ${PURPLE}` }}>

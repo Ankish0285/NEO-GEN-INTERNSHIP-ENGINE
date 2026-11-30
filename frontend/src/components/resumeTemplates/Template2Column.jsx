@@ -156,12 +156,13 @@ const Template2Column = ({ data = {} }) => {
         tableLayout: 'fixed',
         boxSizing: 'border-box',
         lineHeight: '1.4',
+        breakInside: 'avoid',
       }}
     >
       {/* ════════ LEFT COLUMN ════════ */}
       <div style={{
         display: 'table-cell',
-        width: '35%',
+        width: '73.5mm',
         background: C.dark,
         color: C.white,
         padding: '28px 18px 28px 18px',
@@ -321,7 +322,7 @@ const Template2Column = ({ data = {} }) => {
       {/* ════════ RIGHT COLUMN ════════ */}
       <div style={{
         display: 'table-cell',
-        width: '65%',
+        width: '136.5mm',
         background: C.rightBg,
         padding: '28px 22px 28px 22px',
         verticalAlign: 'top',

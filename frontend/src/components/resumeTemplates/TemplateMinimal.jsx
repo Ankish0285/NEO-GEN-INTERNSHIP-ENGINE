@@ -45,7 +45,7 @@ const TemplateMinimal = ({ data = {} }) => {
     <div id="resume-print-root" style={{
       fontFamily: "'Helvetica Neue', 'Arial', sans-serif",
       fontSize: '10pt', lineHeight: '1.6', color: NAVY,
-      maxWidth: '780px', margin: '0 auto', padding: '48px 56px', background: '#fff',
+      width: '210mm', padding: '48px 56px', background: '#fff',
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '18px', marginBottom: '4px' }}>
         {photo && (
