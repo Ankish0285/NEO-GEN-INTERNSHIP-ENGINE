@@ -221,6 +221,7 @@ const TemplateModernATS = ({ data = {} }) => {
             const org = typeof a === 'object' ? a.org || '' : '';
             const date = typeof a === 'object' ? a.date || '' : '';
             const desc = typeof a === 'object' ? a.description || '' : '';
+            const prize = typeof a === 'object' ? a.prize || '' : '';
             return (
               <div key={i} style={{ marginBottom: '5px' }}>
                 <div style={{ color: '#333' }}>
@@ -228,6 +229,7 @@ const TemplateModernATS = ({ data = {} }) => {
                   {org && <span style={{ color: '#555' }}> — {org}</span>}
                   {date && <span style={{ color: '#777', fontSize: '9pt' }}> · {date}</span>}
                 </div>
+                {prize && <div style={{ color: '#FF9933', fontSize: '9.5pt', paddingLeft: '12px', fontWeight: '600' }}>🏅 Prize: {prize}</div>}
                 {desc && <div style={{ color: '#555', fontSize: '9.5pt', paddingLeft: '12px' }}>{desc}</div>}
               </div>
             );

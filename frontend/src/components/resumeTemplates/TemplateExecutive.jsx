@@ -152,6 +152,7 @@ const TemplateExecutive = ({ data = {} }) => {
                   </div>
                 )}
                 {edu.coursework && <div style={{ fontSize: '9pt', color: '#78716c', marginTop: '2px' }}>Coursework: {edu.coursework}</div>}
+                {edu.highlights && <div style={{ fontSize: '9pt', color: '#78716c', marginTop: '2px' }}>🏆 {edu.highlights}</div>}
               </div>
             ))}
           </div>
@@ -203,6 +204,7 @@ const TemplateExecutive = ({ data = {} }) => {
             {achievements.map((a, i) => (
               <div key={i} style={{ marginBottom: '5px' }}>
                 <div>▸ <strong>{a.title}</strong>{a.org ? ` — ${a.org}` : ''}{a.date ? ` · ${a.date}` : ''}</div>
+                {a.prize && <div style={{ color: AMBER, fontSize: '9.5pt', paddingLeft: '12px', fontWeight: '600' }}>🏅 Prize: {a.prize}</div>}
                 {a.description && <div style={{ color: '#78716c', fontSize: '9.5pt', paddingLeft: '12px' }}>{a.description}</div>}
               </div>
             ))}

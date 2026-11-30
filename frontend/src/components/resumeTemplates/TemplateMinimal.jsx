@@ -133,6 +133,7 @@ const TemplateMinimal = ({ data = {} }) => {
                 </div>
               )}
               {edu.coursework && <div style={{ fontSize: '9pt', color: LIGHT, marginTop: '2px' }}>Coursework: {edu.coursework}</div>}
+              {edu.highlights && <div style={{ fontSize: '9pt', color: LIGHT, marginTop: '2px' }}>🏆 {edu.highlights}</div>}
             </div>
           ))}
         </>
@@ -205,6 +206,7 @@ const TemplateMinimal = ({ data = {} }) => {
               <div style={{ color: '#334155' }}>
                 · <strong>{a.title}</strong>{a.org ? ` — ${a.org}` : ''}{a.date ? ` · ${a.date}` : ''}
               </div>
+              {a.prize && <div style={{ color: NAVY, fontSize: '9.5pt', paddingLeft: '10px', fontWeight: '600' }}>🏅 Prize: {a.prize}</div>}
               {a.description && <div style={{ color: LIGHT, fontSize: '9.5pt', paddingLeft: '10px' }}>{a.description}</div>}
             </div>
           ))}

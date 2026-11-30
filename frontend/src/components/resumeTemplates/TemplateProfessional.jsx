@@ -201,6 +201,7 @@ const TemplateProfessional = ({ data = {} }) => {
             {achievements.map((a, i) => (
               <div key={i} style={{ marginBottom: '5px' }}>
                 <div>• <strong>{a.title}</strong>{a.org ? ` — ${a.org}` : ''}{a.date ? ` · ${a.date}` : ''}</div>
+                {a.prize && <div style={{ color: '#FF9933', fontSize: '9.5pt', paddingLeft: '10px', fontWeight: '600' }}>🏅 Prize: {a.prize}</div>}
                 {a.description && <div style={{ color: '#555', fontSize: '9.5pt', paddingLeft: '10px' }}>{a.description}</div>}
               </div>
             ))}
