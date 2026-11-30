@@ -81,8 +81,8 @@ export const builderData = {
     /** PUT /api/resume-data/:id — partial update via $set */
     update: (id, payload) => api.put('/resume-data/' + id, payload),
 
-    /** DELETE /api/resume-data/:id?confirmed=true — hard delete */
-    remove: (id) => api.delete('/resume-data/' + id + '?confirmed=true'),
+    /** DELETE /api/resume-data/:id — hard delete (confirmed sent in request body) */
+    remove: (id) => api.delete('/resume-data/' + id, { data: { confirmed: true } }),
 
     /** POST /api/resume-data/:id/duplicate — copies resume, appends ' (Copy)' */
     duplicate: (id) => api.post('/resume-data/' + id + '/duplicate'),
