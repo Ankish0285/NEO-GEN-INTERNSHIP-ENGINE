@@ -20,6 +20,7 @@ import { toast } from 'react-hot-toast';
 import { api } from '../services/api';
 import { getTemplateById } from '../data/resumeTemplates';
 import { TEMPLATE_MAP } from '../components/resumeTemplates/index';
+import ResumePDFRenderer from '../components/resumeTemplates/ResumePDFRenderer';
 import { SubscriptionProvider } from '../context/SubscriptionContext';
 import UpgradeModal from '../components/ui/UpgradeModal';
 import Navbar from '../components/Navbar';
@@ -29,7 +30,7 @@ import Navbar from '../components/Navbar';
    Key principle: hide everything except #resume-preview-printable.
    The element is ALWAYS in the DOM and always visible — no toggling needed.
 ───────────────────────────────────────────────────────────────────────────── */
-const PRINT_STYLE_ID = 'resume-print-style-v3';
+const PRINT_STYLE_ID = 'resume-print-style-v4';
 
 function ensurePrintStyles() {
   if (document.getElementById(PRINT_STYLE_ID)) return;
@@ -37,137 +38,64 @@ function ensurePrintStyles() {
   style.id = PRINT_STYLE_ID;
   style.textContent = `
     @media print {
-      /* ── colour accuracy ── */
+      @page {
+        size: A4 portrait;
+        margin: 12mm 14mm 12mm 14mm;
+      }
+
       *, *::before, *::after {
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
         color-adjust: exact !important;
       }
 
-      /* ── A4 page ── */
-      @page {
-        size: A4 portrait;
-        margin: 0;
-      }
-
-      /* ── reset html/body ── */
       html, body {
         margin: 0 !important;
         padding: 0 !important;
         background: #fff !important;
-        width: 210mm !important;
-        height: auto !important;
-        overflow: visible !important;
       }
 
-      /*
-       * CRITICAL FIX:
-       * We must NOT use  parent { display:none }  then  child { display:block }
-       * because CSS display:none on a parent CANNOT be overridden by a child —
-       * the entire subtree is removed from layout regardless of child rules.
-       *
-       * Instead: hide specific known UI elements by their IDs/classes,
-       * and keep the resume ancestor chain fully visible at every level.
-       */
-
-      /* Hide the editor left panel */
-      #resume-editor-panel {
+      body > * {
         display: none !important;
       }
 
-      /* Flatten the flex layout so only the preview panel shows */
-      #resume-main-layout {
+      #resume-page-root {
         display: block !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        min-height: unset !important;
-        background: #fff !important;
       }
 
-      /* Hide the navbar */
-      nav, header, [data-print-hide="true"] {
+      #resume-main-layout, nav, header, [data-print-hide="true"] {
         display: none !important;
       }
 
-      /* Hide the preview area chrome (labels, padding wrapper) */
-      #resume-preview-chrome {
-        display: none !important;
-      }
-
-      /* ── The preview panel itself becomes the page ── */
-      #resume-preview-panel {
-        display: block !important;
-        overflow: visible !important;
-        padding: 0 !important;
-        margin: 0 !important;
-        width: 100% !important;
-        height: auto !important;
-        background: #fff !important;
-        position: static !important;
-        flex: none !important;
-        align-items: unset !important;
-      }
-
-      /* ── Remove 840px cap during print ── */
-      #resume-preview-inner {
-        max-width: none !important;
-        width: 100% !important;
-        padding: 0 !important;
-        margin: 0 !important;
-      }
-
-      /* ── The printable wrapper ── */
-      #resume-preview-printable {
+      #resume-pdf-offscreen {
         display: block !important;
         position: static !important;
+        visibility: visible !important;
+        left: auto !important;
+        top: auto !important;
+        width: 100% !important;
+        pointer-events: auto !important;
+        z-index: auto !important;
+      }
+
+      #resume-print-root {
+        width: 100% !important;
         margin: 0 !important;
         padding: 0 !important;
-        width: 100% !important;
-        height: auto !important;
-        overflow: visible !important;
         box-shadow: none !important;
         border-radius: 0 !important;
-        background: #fff !important;
-      }
-
-      /* ── The template root div ── */
-      #resume-print-root {
-        width: 210mm !important;
-        min-height: auto !important;
-        max-width: none !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        box-shadow: none !important;
-        overflow: visible !important;
-        display: table !important;
-        table-layout: fixed !important;
-      }
-
-      /* ── Table cells (left/right columns) ── */
-      #resume-print-root > * {
-        display: table-cell !important;
-        overflow: visible !important;
-        height: auto !important;
-        vertical-align: top !important;
-      }
-
-      /* ── Section wrappers inside right column — no clipping ── */
-      #resume-print-root > *:last-child > div {
         overflow: visible !important;
       }
 
-      /* ── Prevent any individual entry from being clipped ── */
-      #resume-print-root * {
-        overflow: visible !important;
-      }
-
-      /* ── Images ── */
       img {
         max-width: 100% !important;
         page-break-inside: avoid !important;
       }
 
-      /* ── Upgrade overlay must be hidden ── */
+      * {
+        overflow: visible !important;
+      }
+
       #resume-access-overlay {
         display: none !important;
       }
@@ -332,22 +260,22 @@ const ResumeBuilderInner = () => {
     /* inject print CSS */
     ensurePrintStyles();
 
-    /* find the always-visible preview element */
-    const printable = document.getElementById('resume-preview-printable');
-    if (!printable) {
+    /* find the off-screen PDF element */
+    const pdfRoot = document.getElementById('resume-pdf-offscreen');
+    if (!pdfRoot) {
       setPrinting(false);
-      toast.error('Resume preview not found. Please refresh and try again.');
-      console.error('[ResumeBuilder] #resume-preview-printable not found in DOM');
+      toast.error('Resume PDF element not found. Please refresh and try again.');
+      console.error('[ResumeBuilder] #resume-pdf-offscreen not found in DOM');
       return;
     }
 
     /* verify it has actual content */
-    const rect = printable.getBoundingClientRect();
-    const text = printable.innerText?.trim() || '';
+    const rect = pdfRoot.getBoundingClientRect();
+    const text = pdfRoot.innerText?.trim() || '';
     if (rect.width === 0 || rect.height === 0 || text.length < 5) {
       setPrinting(false);
       toast.error('Resume appears empty. Please fill in your details first.');
-      console.error('[ResumeBuilder] printable element is empty or zero-size', { rect, textLen: text.length });
+      console.error('[ResumeBuilder] pdfRoot element is empty or zero-size', { rect, textLen: text.length });
       return;
     }
 
@@ -355,8 +283,8 @@ const ResumeBuilderInner = () => {
     const originalTitle = document.title;
     document.title = `${(resumeData.name || 'Resume').replace(/\s+/g, '_')}_Resume`;
 
-    /* wait for all images inside the printable to load */
-    const images = Array.from(printable.querySelectorAll('img'));
+    /* wait for all images inside the pdfRoot to load */
+    const images = Array.from(pdfRoot.querySelectorAll('img'));
     if (images.length > 0) {
       await Promise.all(images.map(img =>
         img.complete
@@ -851,6 +779,7 @@ const ResumeBuilderInner = () => {
           </div>
         </div>
       </div>
+      <ResumePDFRenderer TemplateComponent={TemplateComponent} data={resumeData} />
     </div>
   );
 };
