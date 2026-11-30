@@ -11,13 +11,14 @@
  *  - No hidden portals, no display toggling, no async DOM races.
  */
 
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
-  ArrowLeft, Download, Loader2, Plus, Trash2, Crown, Lock, ChevronDown, ChevronUp,
+  ArrowLeft, Download, Loader2, Plus, Trash2, Crown, Lock, ChevronDown, ChevronUp, Copy,
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { api } from '../services/api';
+import { builderData as resumeBuilderData } from '../services/resumeService';
 import { getTemplateById } from '../data/resumeTemplates';
 import { TEMPLATE_MAP } from '../components/resumeTemplates/index';
 import ResumePDFRenderer from '../components/resumeTemplates/ResumePDFRenderer';
@@ -173,6 +174,25 @@ const ResumeBuilderInner = () => {
   const [activeTab, setActiveTab] = useState('basics');
   const [printing, setPrinting] = useState(false);
 
+  /* ── Multi-resume state ── */
+  const [resumeId,      setResumeId]      = useState(null);
+  const [resumeLoading, setResumeLoading] = useState(true);
+  const [allResumes,    setAllResumes]    = useState([]);
+  const [resumeName,    setResumeName]    = useState('My Resume');
+
+  /* ── Auto-save state ── */
+  const [saveStatus, setSaveStatus] = useState('idle');
+  const [lastSaved,  setLastSaved]  = useState(null);
+  const saveTimerRef = useRef(null);
+  const savingRef    = useRef(false);
+
+  /* ── Selector dropdown state ── */
+  const [selectorOpen,   setSelectorOpen]   = useState(false);
+  const [renamingId,     setRenamingId]     = useState(null);
+  const [renameValue,    setRenameValue]    = useState('');
+  const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+  const selectorRef = useRef(null);
+
   /* ── Full resume data state ── */
   const [resumeData, setResumeData] = useState({
     /* basics */
@@ -241,10 +261,92 @@ const ResumeBuilderInner = () => {
     })();
   }, []);
 
+  /* ── 3. Load saved resume from /api/resume-data on mount ── */
+  useEffect(() => {
+    (async () => {
+      try {
+        const resumes = await resumeBuilderData.getAll();
+        const list = Array.isArray(resumes) ? resumes : (resumes?.resumes || []);
+        if (list.length > 0) {
+          const defaultResume = list.find(r => r.isDefault)
+            || list.slice().sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))[0];
+          if (defaultResume) {
+            const { _id, name: rName, isDefault: _id2, userId, createdAt, updatedAt, __v, versions, ...fields } = defaultResume;
+            setResumeData(prev => ({ ...prev, ...fields }));
+            setResumeId(_id);
+            setResumeName(rName || 'My Resume');
+          }
+          setAllResumes(list);
+        }
+      } catch { /* non-fatal — start with empty form */ }
+      finally { setResumeLoading(false); }
+    })();
+  }, []);
+
+  /* ── 4. Debounced auto-save (2000ms) ── */
+  useEffect(() => {
+    if (resumeLoading || profileLoading || accessDenied) return;
+    clearTimeout(saveTimerRef.current);
+    saveTimerRef.current = setTimeout(async () => {
+      if (savingRef.current) return;
+      savingRef.current = true;
+      setSaveStatus('saving');
+      try {
+        const { photo, ...rest } = resumeData;
+        console.log('[AutoSave] payload (photo omitted):', { ...rest, photo: photo ? '[photo omitted]' : '' });
+        const payload = { ...resumeData, name: resumeName, templateId, isDefault: true };
+        let result;
+        if (resumeId) {
+          result = await resumeBuilderData.update(resumeId, payload);
+        } else {
+          result = await resumeBuilderData.create(payload);
+          setResumeId(result._id || result.resume?._id);
+          setAllResumes(prev => {
+            const newDoc = result.resume || result;
+            return [...prev.filter(r => r._id !== newDoc._id), newDoc];
+          });
+        }
+        // Refresh allResumes entry
+        if (resumeId) {
+          setAllResumes(prev => prev.map(r =>
+            r._id === resumeId ? { ...r, name: resumeName, updatedAt: new Date().toISOString() } : r
+          ));
+        }
+        setSaveStatus('saved');
+        setLastSaved(new Date());
+      } catch {
+        setSaveStatus('error');
+      } finally {
+        savingRef.current = false;
+      }
+    }, 2000);
+    return () => clearTimeout(saveTimerRef.current);
+  }, [resumeData, resumeName]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /* ── Close selector on outside click ── */
+  useEffect(() => {
+    const handler = (e) => {
+      if (selectorRef.current && !selectorRef.current.contains(e.target)) {
+        setSelectorOpen(false);
+        setRenamingId(null);
+        setConfirmDeleteId(null);
+      }
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
+
   /* ── 3. Print / PDF — portal-free ── */
   const handlePrint = async () => {
     if (printing) return;
     setPrinting(true);
+
+    /* guard: still loading */
+    if (profileLoading || resumeLoading) {
+      setPrinting(false);
+      toast.error('Still loading your data, please wait.', { id: 'resume-loading' });
+      return;
+    }
 
     /* backend gate */
     try {
@@ -269,13 +371,16 @@ const ResumeBuilderInner = () => {
       return;
     }
 
-    /* verify it has actual content */
-    const rect = pdfRoot.getBoundingClientRect();
-    const text = pdfRoot.innerText?.trim() || '';
-    if (rect.width === 0 || rect.height === 0 || text.length < 5) {
+    /* data-based empty check — no DOM dimension games */
+    const hasContent = resumeData.name?.trim()
+      || resumeData.email?.trim()
+      || resumeData.summary?.trim()
+      || resumeData.experience?.length > 0
+      || resumeData.education?.length > 0
+      || resumeData.skills?.length > 0;
+    if (!hasContent) {
       setPrinting(false);
-      toast.error('Resume appears empty. Please fill in your details first.');
-      console.error('[ResumeBuilder] pdfRoot element is empty or zero-size', { rect, textLen: text.length });
+      toast.error('Please fill in at least your name or one resume section.', { id: 'resume-empty-check' });
       return;
     }
 
@@ -310,6 +415,113 @@ const ResumeBuilderInner = () => {
     document.title = originalTitle;
     setPrinting(false);
   };
+
+  /* ── save immediately (used by Retry button) ── */
+  const saveNow = useCallback(async () => {
+    if (savingRef.current) return;
+    savingRef.current = true;
+    setSaveStatus('saving');
+    try {
+      const { photo, ...rest } = resumeData;
+      console.log('[SaveNow] payload (photo omitted):', { ...rest, photo: photo ? '[photo omitted]' : '' });
+      const payload = { ...resumeData, name: resumeName, templateId, isDefault: true };
+      let result;
+      if (resumeId) {
+        await resumeBuilderData.update(resumeId, payload);
+        setAllResumes(prev => prev.map(r =>
+          r._id === resumeId ? { ...r, name: resumeName, updatedAt: new Date().toISOString() } : r
+        ));
+      } else {
+        result = await resumeBuilderData.create(payload);
+        const newId = result._id || result.resume?._id;
+        setResumeId(newId);
+        const newDoc = result.resume || result;
+        setAllResumes(prev => [...prev.filter(r => r._id !== newDoc._id), newDoc]);
+      }
+      setSaveStatus('saved');
+      setLastSaved(new Date());
+    } catch {
+      setSaveStatus('error');
+    } finally {
+      savingRef.current = false;
+    }
+  }, [resumeData, resumeId, resumeName, templateId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /* ── Selector helpers ── */
+  const EMPTY_RESUME_DATA = {
+    name: '', title: '', email: '', phone: '', location: '',
+    linkedin: '', github: '', portfolio: '',
+    photo: '', summary: '',
+    experience: [], internships: [], education: [], skills: [],
+    softSkills: [], projects: [], certifications: [], achievements: [],
+    training: [], positions: [], languages: [], volunteering: [],
+  };
+
+  const switchToResume = useCallback(async (resume) => {
+    try {
+      const full = await resumeBuilderData.getOne(resume._id);
+      const { _id, name: rName, userId, createdAt, updatedAt, __v, versions, ...fields } = full;
+      setResumeData({ ...EMPTY_RESUME_DATA, ...fields });
+      setResumeId(_id);
+      setResumeName(rName || 'My Resume');
+      setSaveStatus('idle');
+    } catch {
+      toast.error('Failed to load resume.');
+    }
+    setSelectorOpen(false);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const handleDuplicate = useCallback(async (id, e) => {
+    e.stopPropagation();
+    try {
+      const result = await resumeBuilderData.duplicate(id);
+      const newDoc = result.resume || result;
+      const refreshed = await resumeBuilderData.getAll();
+      const list = Array.isArray(refreshed) ? refreshed : (refreshed?.resumes || []);
+      setAllResumes(list);
+      await switchToResume(newDoc);
+      toast.success('Resume duplicated', { id: 'dup-ok' });
+    } catch {
+      toast.error('Duplicate failed.');
+    }
+  }, [switchToResume]);
+
+  const handleDelete = useCallback(async (id, e) => {
+    e.stopPropagation();
+    try {
+      await resumeBuilderData.remove(id);
+      const refreshed = await resumeBuilderData.getAll();
+      const list = Array.isArray(refreshed) ? refreshed : (refreshed?.resumes || []);
+      setAllResumes(list);
+      setConfirmDeleteId(null);
+      if (id === resumeId) {
+        if (list.length > 0) {
+          await switchToResume(list[0]);
+        } else {
+          setResumeData(EMPTY_RESUME_DATA);
+          setResumeId(null);
+          setResumeName('My Resume');
+          setSaveStatus('idle');
+        }
+      }
+      toast.success('Resume deleted', { id: 'del-ok' });
+    } catch {
+      toast.error('Delete failed', { id: 'del-err' });
+    }
+  }, [resumeId, switchToResume]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const handleRenameSubmit = useCallback(async (id) => {
+    const newName = renameValue.trim();
+    if (!newName) { setRenamingId(null); return; }
+    try {
+      await resumeBuilderData.update(id, { name: newName });
+      setAllResumes(prev => prev.map(r => r._id === id ? { ...r, name: newName } : r));
+      if (id === resumeId) setResumeName(newName);
+    } catch {
+      toast.error('Rename failed.');
+    }
+    setRenamingId(null);
+  }, [renameValue, resumeId]);
 
   /* ── array helpers ── */
   const add    = (key, blank) => setResumeData(d => ({ ...d, [key]: [...d[key], blank] }));
@@ -382,18 +594,167 @@ const ResumeBuilderInner = () => {
         }}>
 
           {/* header */}
-          <div style={{ padding: '14px 16px', borderBottom: '1px solid #f3f4f6', display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
-            <button onClick={() => navigate('/resources/resume-templates')}
-              style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#6b7280', display: 'flex', alignItems: 'center', gap: '3px', fontSize: '12px', fontWeight: '600', padding: 0 }}>
-              <ArrowLeft size={14} /> Templates
-            </button>
-            <span style={{ color: '#d1d5db' }}>|</span>
-            <span style={{ fontSize: '13px', fontWeight: '700', color: '#111', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{templateMeta.name}</span>
-            {templateMeta.access === 'PREMIUM' && (
-              <span style={{ background: '#FF9933', color: '#fff', fontSize: '9px', fontWeight: '700', padding: '2px 6px', borderRadius: '4px', whiteSpace: 'nowrap' }}>
-                <Crown size={8} style={{ display: 'inline', marginRight: '2px' }} />PREMIUM
-              </span>
-            )}
+          <div style={{ padding: '14px 16px', borderBottom: '1px solid #f3f4f6', flexShrink: 0 }}>
+            {/* top row: back link + template name */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+              <button onClick={() => navigate('/resources/resume-templates')}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#6b7280', display: 'flex', alignItems: 'center', gap: '3px', fontSize: '12px', fontWeight: '600', padding: 0 }}>
+                <ArrowLeft size={14} /> Templates
+              </button>
+              <span style={{ color: '#d1d5db' }}>|</span>
+              <span style={{ fontSize: '13px', fontWeight: '700', color: '#111', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{templateMeta.name}</span>
+              {templateMeta.access === 'PREMIUM' && (
+                <span style={{ background: '#FF9933', color: '#fff', fontSize: '9px', fontWeight: '700', padding: '2px 6px', borderRadius: '4px', whiteSpace: 'nowrap' }}>
+                  <Crown size={8} style={{ display: 'inline', marginRight: '2px' }} />PREMIUM
+                </span>
+              )}
+            </div>
+
+            {/* resume selector */}
+            <div ref={selectorRef} style={{ position: 'relative', marginBottom: '6px' }}>
+              <button
+                onClick={() => { setSelectorOpen(o => !o); setRenamingId(null); setConfirmDeleteId(null); }}
+                style={{
+                  width: '100%', display: 'flex', alignItems: 'center', gap: '6px',
+                  background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '6px',
+                  padding: '6px 10px', cursor: 'pointer', fontSize: '12px', fontWeight: '600', color: '#374151',
+                }}>
+                <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textAlign: 'left' }}>
+                  {resumeName}
+                </span>
+                <ChevronDown size={13} color="#9ca3af" />
+              </button>
+
+              {selectorOpen && (
+                <div style={{
+                  position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 50,
+                  background: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px',
+                  boxShadow: '0 4px 16px rgba(0,0,0,0.1)', overflow: 'hidden', marginTop: '4px',
+                }}>
+                  {allResumes.map(resume => (
+                    <div
+                      key={resume._id}
+                      onClick={() => { if (renamingId !== resume._id) switchToResume(resume); }}
+                      style={{
+                        display: 'flex', alignItems: 'center', gap: '6px',
+                        padding: '8px 10px', cursor: 'pointer',
+                        background: resume._id === resumeId ? '#fff8f0' : '#fff',
+                        borderBottom: '1px solid #f3f4f6',
+                      }}
+                      onDoubleClick={(e) => {
+                        e.stopPropagation();
+                        setRenamingId(resume._id);
+                        setRenameValue(resume.name || '');
+                      }}
+                    >
+                      {renamingId === resume._id ? (
+                        <input
+                          autoFocus
+                          value={renameValue}
+                          onChange={e => setRenameValue(e.target.value)}
+                          onClick={e => e.stopPropagation()}
+                          onBlur={() => handleRenameSubmit(resume._id)}
+                          onKeyDown={e => {
+                            if (e.key === 'Enter') handleRenameSubmit(resume._id);
+                            if (e.key === 'Escape') setRenamingId(null);
+                          }}
+                          style={{
+                            flex: 1, fontSize: '12px', border: '1px solid #FF9933',
+                            borderRadius: '4px', padding: '2px 6px', outline: 'none',
+                          }}
+                        />
+                      ) : (
+                        <span style={{ flex: 1, fontSize: '12px', fontWeight: resume._id === resumeId ? '700' : '500', color: '#374151', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {resume.name || 'Untitled'}
+                        </span>
+                      )}
+
+                      {/* action icons */}
+                      {confirmDeleteId === resume._id ? (
+                        <span style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '11px' }}>
+                          <button onClick={e => handleDelete(resume._id, e)}
+                            style={{ background: '#ef4444', color: '#fff', border: 'none', borderRadius: '4px', padding: '2px 6px', cursor: 'pointer', fontSize: '11px', fontWeight: '700' }}>
+                            Yes
+                          </button>
+                          <button onClick={e => { e.stopPropagation(); setConfirmDeleteId(null); }}
+                            style={{ background: '#e5e7eb', color: '#374151', border: 'none', borderRadius: '4px', padding: '2px 6px', cursor: 'pointer', fontSize: '11px', fontWeight: '700' }}>
+                            No
+                          </button>
+                        </span>
+                      ) : (
+                        <>
+                          <button
+                            title="Duplicate"
+                            onClick={e => handleDuplicate(resume._id, e)}
+                            style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#6b7280', padding: '2px', display: 'flex', flexShrink: 0 }}>
+                            <Copy size={12} />
+                          </button>
+                          <button
+                            title="Delete"
+                            onClick={e => { e.stopPropagation(); setConfirmDeleteId(resume._id); }}
+                            style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#ef4444', padding: '2px', display: 'flex', flexShrink: 0 }}>
+                            <Trash2 size={12} />
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  ))}
+
+                  {/* New Resume */}
+                  <div
+                    onClick={() => {
+                      setResumeData({
+                        name: '', title: '', email: '', phone: '', location: '',
+                        linkedin: '', github: '', portfolio: '',
+                        photo: '', summary: '',
+                        experience: [], internships: [], education: [], skills: [],
+                        softSkills: [], projects: [], certifications: [], achievements: [],
+                        training: [], positions: [], languages: [], volunteering: [],
+                      });
+                      setResumeId(null);
+                      setResumeName('New Resume ' + Date.now());
+                      setSaveStatus('idle');
+                      setSelectorOpen(false);
+                    }}
+                    style={{
+                      padding: '8px 10px', cursor: 'pointer', fontSize: '12px',
+                      fontWeight: '700', color: '#FF9933', display: 'flex', alignItems: 'center', gap: '5px',
+                    }}>
+                    <Plus size={12} /> New Resume
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* save-status indicator */}
+            <div style={{ minHeight: '16px', display: 'flex', alignItems: 'center', gap: '5px' }}>
+              {saveStatus === 'saving' && (
+                <>
+                  <Loader2 size={11} style={{ color: '#d97706', animation: 'spin 1s linear infinite' }} />
+                  <span style={{ fontSize: '10px', fontWeight: '600', color: '#d97706' }}>Saving…</span>
+                </>
+              )}
+              {saveStatus === 'saved' && (
+                <>
+                  <span style={{ fontSize: '10px', fontWeight: '600', color: '#16a34a' }}>✓ Saved</span>
+                  {lastSaved && (
+                    <span style={{ fontSize: '10px', color: '#9ca3af' }}>
+                      {lastSaved.getHours().toString().padStart(2, '0')}:{lastSaved.getMinutes().toString().padStart(2, '0')}
+                    </span>
+                  )}
+                </>
+              )}
+              {saveStatus === 'error' && (
+                <>
+                  <span style={{ fontSize: '10px', fontWeight: '600', color: '#ef4444' }}>⚠ Save failed</span>
+                  <button
+                    onClick={saveNow}
+                    style={{ fontSize: '10px', fontWeight: '700', color: '#FF9933', background: 'none', border: 'none', cursor: 'pointer', padding: 0, textDecoration: 'underline' }}>
+                    Retry
+                  </button>
+                </>
+              )}
+            </div>
           </div>
 
           {/* tabs */}

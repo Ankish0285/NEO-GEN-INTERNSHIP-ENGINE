@@ -65,4 +65,36 @@ const resumeService = {
     }
 };
 
+/**
+ * Resume Builder Data — wraps /api/resume-data endpoints
+ */
+export const builderData = {
+    /** GET /api/resume-data — returns all resumes for the authenticated user */
+    getAll: () => api.get('/resume-data'),
+
+    /** GET /api/resume-data/:id — returns one full resume document */
+    getOne: (id) => api.get('/resume-data/' + id),
+
+    /** POST /api/resume-data — creates a new resume */
+    create: (payload) => api.post('/resume-data', payload),
+
+    /** PUT /api/resume-data/:id — partial update via $set */
+    update: (id, payload) => api.put('/resume-data/' + id, payload),
+
+    /** DELETE /api/resume-data/:id?confirmed=true — hard delete */
+    remove: (id) => api.delete('/resume-data/' + id + '?confirmed=true'),
+
+    /** POST /api/resume-data/:id/duplicate — copies resume, appends ' (Copy)' */
+    duplicate: (id) => api.post('/resume-data/' + id + '/duplicate'),
+
+    /** PATCH /api/resume-data/:id/default — marks resume as default */
+    setDefault: (id) => api.patch('/resume-data/' + id + '/default'),
+
+    /** GET /api/resume-data/:id/versions — returns version history */
+    getVersions: (id) => api.get('/resume-data/' + id + '/versions'),
+
+    /** POST /api/resume-data/:id/restore/:idx — restores a previous version */
+    restore: (id, idx) => api.post('/resume-data/' + id + '/restore/' + idx),
+};
+
 export default resumeService;

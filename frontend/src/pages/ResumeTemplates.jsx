@@ -16,6 +16,7 @@ import { THUMBNAIL_MAP, TEMPLATE_MAP } from '../components/resumeTemplates/index
 import { SubscriptionProvider, useSubscription } from '../context/SubscriptionContext';
 import UpgradeModal from '../components/ui/UpgradeModal';
 import { api } from '../services/api';
+import { builderData as resumeBuilderData } from '../services/resumeService';
 import { useSEO } from '../seo/useSEO';
 
 // ─── Inline preview overlay ────────────────────────────────────────────────
@@ -81,10 +82,11 @@ const PreviewOverlay = ({ template, onClose }) => {
 };
 
 // ─── Template card ──────────────────────────────────────────────────────────
-const TemplateCard = ({ template, isSubscribed, onUse, onPreview }) => {
+const TemplateCard = ({ template, isSubscribed, onUse, onPreview, lastUsedTemplateId }) => {
   const isFree    = template.access === 'FREE';
   const canUse    = isFree || isSubscribed;
   const Thumb     = THUMBNAIL_MAP[template.templateId];
+  const isContinue = lastUsedTemplateId && template.templateId === lastUsedTemplateId;
 
   return (
     <motion.div
@@ -106,6 +108,18 @@ const TemplateCard = ({ template, isSubscribed, onUse, onPreview }) => {
       <div style={{ position: 'relative', padding: '14px 14px 0', cursor: 'pointer' }}
         onClick={() => onPreview(template)}>
         {Thumb && <Thumb template={template} />}
+        {/* Continue editing badge */}
+        {isContinue && (
+          <div style={{
+            position: 'absolute', top: '20px', left: '20px',
+            background: '#FF9933', color: '#fff',
+            fontSize: '10px', fontWeight: '800',
+            padding: '3px 8px', borderRadius: '4px',
+            pointerEvents: 'none', zIndex: 2,
+          }}>
+            ✏ Continue
+          </div>
+        )}
         {/* Hover overlay */}
         <div style={{
           position: 'absolute', inset: '14px 14px 0',
@@ -222,6 +236,7 @@ const GalleryInner = () => {
   const [liveTemplates, setLiveTemplates] = useState([]);  // from backend (has live access config)
   const [fetchLoading,  setFetchLoading]  = useState(true);
   const [previewTemplate, setPreviewTemplate] = useState(null);
+  const [lastUsedTemplateId, setLastUsedTemplateId] = useState(null);
 
   // Fetch live access config from backend — reflects admin toggles immediately
   const loadTemplates = useCallback(async () => {
@@ -241,6 +256,14 @@ const GalleryInner = () => {
     } finally {
       setFetchLoading(false);
     }
+    // Background: find last used template
+    try {
+      const saved = await resumeBuilderData.getAll();
+      const list = Array.isArray(saved) ? saved : (saved?.resumes || []);
+      const lastUsed = list.find(r => r.isDefault)
+        || list.slice().sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))[0];
+      if (lastUsed?.templateId) setLastUsedTemplateId(lastUsed.templateId);
+    } catch { /* non-fatal */ }
   }, []);
 
   useEffect(() => { loadTemplates(); }, [loadTemplates]);
@@ -367,6 +390,7 @@ const GalleryInner = () => {
                     isSubscribed={isSubscribed}
                     onUse={handleUse}
                     onPreview={handlePreview}
+                    lastUsedTemplateId={lastUsedTemplateId}
                   />
                 </div>
               ))}
