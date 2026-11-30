@@ -459,7 +459,8 @@ const ResumeBuilderInner = () => {
 
   const switchToResume = useCallback(async (resume) => {
     try {
-      const full = await resumeBuilderData.getOne(resume._id);
+      const response = await resumeBuilderData.getOne(resume._id);
+      const full = response?.resume || response;
       const { _id, name: rName, userId, createdAt, updatedAt, __v, versions, ...fields } = full;
       setResumeData({ ...EMPTY_RESUME_DATA, ...fields });
       setResumeId(_id);
