@@ -379,7 +379,7 @@ const ResumeBuilderInner = () => {
       return;
     }
 
-    /* inject print CSS */
+    /* inject print CSS — kept for browser print fallback */
     ensurePrintStyles();
 
     /* find the off-screen PDF element */
@@ -404,11 +404,25 @@ const ResumeBuilderInner = () => {
       return;
     }
 
-    /* set filename */
-    const originalTitle = document.title;
-    document.title = `${(resumeData.name || 'Resume').replace(/\s+/g, '_')}_Resume`;
+    /* ── Make the offscreen element temporarily visible for capture ── */
+    const prevStyle = {
+      position: pdfRoot.style.position,
+      left:     pdfRoot.style.left,
+      top:      pdfRoot.style.top,
+      opacity:  pdfRoot.style.opacity,
+      overflow: pdfRoot.style.overflow,
+      zIndex:   pdfRoot.style.zIndex,
+      width:    pdfRoot.style.width,
+    };
+    pdfRoot.style.position = 'absolute';
+    pdfRoot.style.left     = '-9999px';
+    pdfRoot.style.top      = '0px';
+    pdfRoot.style.opacity  = '1';
+    pdfRoot.style.overflow = 'visible';
+    pdfRoot.style.zIndex   = '-1';
+    pdfRoot.style.width    = '794px'; /* A4 at 96dpi */
 
-    /* wait for all images inside the pdfRoot to load */
+    /* wait for all images to load */
     const images = Array.from(pdfRoot.querySelectorAll('img'));
     if (images.length > 0) {
       await Promise.all(images.map(img =>
@@ -421,18 +435,68 @@ const ResumeBuilderInner = () => {
     /* wait for fonts */
     try { await document.fonts.ready; } catch { /* ignore */ }
 
-    /* one rAF to ensure layout is painted */
+    /* two rAFs so layout fully reflows at new width */
     await new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res)));
 
-    /* print */
     try {
-      window.print();
-    } catch (printErr) {
-      console.error('[ResumeBuilder] window.print() threw:', printErr);
-      toast.error('Print failed. Please try again or use Ctrl+P.');
+      const { default: html2canvas } = await import('html2canvas');
+      const { jsPDF } = await import('jspdf');
+
+      const canvas = await html2canvas(pdfRoot, {
+        scale: 2,
+        useCORS: true,
+        allowTaint: true,
+        backgroundColor: '#ffffff',
+        logging: false,
+        width: pdfRoot.scrollWidth,
+        height: pdfRoot.scrollHeight,
+        windowWidth: pdfRoot.scrollWidth,
+        windowHeight: pdfRoot.scrollHeight,
+      });
+
+      /* A4 dimensions in mm */
+      const A4_W = 210;
+      const A4_H = 297;
+
+      const imgW = canvas.width;
+      const imgH = canvas.height;
+
+      /* scale image to fit A4 width */
+      const ratio = A4_W / imgW;
+      const scaledH = imgH * ratio;
+
+      /* split into pages */
+      const pageCount = Math.ceil(scaledH / A4_H);
+      const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+      for (let page = 0; page < pageCount; page++) {
+        if (page > 0) pdf.addPage();
+        const srcY = page * (A4_H / ratio);
+        const srcH = Math.min(A4_H / ratio, imgH - srcY);
+
+        /* create a slice canvas for this page */
+        const sliceCanvas = document.createElement('canvas');
+        sliceCanvas.width  = imgW;
+        sliceCanvas.height = srcH;
+        const ctx = sliceCanvas.getContext('2d');
+        ctx.drawImage(canvas, 0, srcY, imgW, srcH, 0, 0, imgW, srcH);
+
+        const sliceData = sliceCanvas.toDataURL('image/jpeg', 0.95);
+        const sliceH    = srcH * ratio; /* mm height of this slice */
+        pdf.addImage(sliceData, 'JPEG', 0, 0, A4_W, sliceH);
+      }
+
+      const filename = `${(resumeData.name || 'Resume').replace(/\s+/g, '_')}_Resume.pdf`;
+      pdf.save(filename);
+      toast.success('Resume downloaded!', { id: 'resume-download-ok' });
+
+    } catch (exportErr) {
+      console.error('[ResumeBuilder] PDF export failed:', exportErr);
+      toast.error('PDF generation failed. Please try again.');
     }
 
-    document.title = originalTitle;
+    /* restore offscreen styles */
+    Object.assign(pdfRoot.style, prevStyle);
     setPrinting(false);
   };
 
