@@ -131,8 +131,8 @@ const AIIntelligenceHub = () => {
   // profile.latestAtsScore, which is set by the async background pipeline and may
   // differ from the actual Resume.atsScore.
   const atsScore = metrics?.atsScore ?? profile?.latestAtsScore ?? ats.ats_score ?? atsScoreData?.score ?? null;
-  const employability = profile?.employabilityScore ?? metrics?.employabilityScore ?? intel?.profile?.employability_score ?? null;
-  const readiness = profile?.internshipReadinessScore ?? metrics?.internshipReadinessScore ?? intel?.profile?.internship_readiness_score ?? null;
+  const employability = metrics?.employabilityScore ?? profile?.employabilityScore ?? intel?.profile?.employability_score ?? null;
+  const readiness = metrics?.internshipReadinessScore ?? profile?.internshipReadinessScore ?? intel?.profile?.internship_readiness_score ?? null;
 
   const tabRecs = {
     best: groups.bestMatch,
