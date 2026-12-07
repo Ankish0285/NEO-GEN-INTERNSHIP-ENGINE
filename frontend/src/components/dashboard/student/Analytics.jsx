@@ -41,12 +41,22 @@ const Analytics = () => {
   const skillDemandData = useMemo(() => {
     const skills = profileData?.skills || [];
     const matched = new Set((atsScoreData?.matchedKeywords || []).map((s) => s.toLowerCase()));
+    const missing = new Set((atsScoreData?.missingKeywords || []).map((s) => s.toLowerCase()));
     if (!skills.length && !matched.size) return [];
-    return skills.slice(0, 8).map((skill) => ({
-      skill: skill.length > 14 ? `${skill.slice(0, 12)}…` : skill,
-      demand: matched.has(skill.toLowerCase()) ? 80 : 50,
-      yourLevel: matched.has(skill.toLowerCase()) ? 75 : 40,
-    }));
+    return skills.slice(0, 8).map((skill) => {
+      const lc = skill.toLowerCase();
+      const isMatched = matched.has(lc);
+      const isMissing = missing.has(lc);
+      // demand: matched = strong demand (actual ATS match), missing = gap, else neutral
+      const demand = isMatched ? 85 : isMissing ? 70 : 55;
+      // yourLevel: matched = proficient, missing = needs work, else average
+      const yourLevel = isMatched ? 80 : isMissing ? 25 : 50;
+      return {
+        skill: skill.length > 14 ? `${skill.slice(0, 12)}…` : skill,
+        demand,
+        yourLevel,
+      };
+    });
   }, [profileData, atsScoreData]);
 
   if (loading) {
