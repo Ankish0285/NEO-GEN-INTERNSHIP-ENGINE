@@ -45,7 +45,12 @@ def build_student_profile(
     interests = interests or user_data.get('interests', [])
 
     parsed = parse_resume(resume_text or '')
-    profile_skills = list(dict.fromkeys((user_data.get('skills') or []) + parsed['skills']))[:40]
+    # Give priority to resume-parsed skills over stored profile skills
+    # so the domain prediction reflects the actual uploaded resume content
+    parsed_skills = parsed['skills']
+    stored_skills = user_data.get('skills') or []
+    # Merge: parsed resume skills first (highest signal), then stored skills
+    profile_skills = list(dict.fromkeys(parsed_skills + stored_skills))[:40]
 
     ats = analyze_ats(resume_text, 'internship software technology skills') if resume_text else {
         'ats_score': user_data.get('atsScore', 0),

@@ -15,13 +15,13 @@ SOFT_SKILLS = [
 ]
 
 CAREER_DOMAINS = {
-    'web_development': ['react', 'javascript', 'html', 'css', 'node', 'frontend', 'backend', 'full stack'],
-    'ai_ml': ['machine learning', 'tensorflow', 'pytorch', 'nlp', 'deep learning', 'data science', 'pandas'],
-    'data_science': ['pandas', 'numpy', 'sql', 'statistics', 'data analysis', 'tableau', 'power bi'],
-    'cybersecurity': ['security', 'penetration', 'ethical hacking', 'firewall', 'siem', 'owasp'],
-    'cloud_computing': ['aws', 'azure', 'gcp', 'kubernetes', 'docker', 'terraform', 'devops'],
-    'ui_ux': ['figma', 'ui', 'ux', 'design', 'wireframe', 'prototype', 'adobe xd'],
-    'mobile_development': ['android', 'ios', 'flutter', 'react native', 'kotlin', 'swift'],
+    'web_development': ['react', 'javascript', 'html', 'css', 'node', 'frontend', 'backend', 'full stack', 'vue', 'angular', 'nextjs', 'webpack'],
+    'ai_ml': ['machine learning', 'tensorflow', 'pytorch', 'nlp', 'deep learning', 'data science', 'pandas', 'scikit', 'keras', 'neural', 'ai', 'ml', 'computer vision', 'llm', 'generative ai', 'artificial intelligence'],
+    'data_science': ['pandas', 'numpy', 'sql', 'statistics', 'data analysis', 'tableau', 'power bi', 'matplotlib', 'seaborn', 'data engineering', 'etl', 'spark'],
+    'cybersecurity': ['security', 'penetration', 'ethical hacking', 'firewall', 'siem', 'owasp', 'cryptography', 'ctf', 'vulnerability', 'kali', 'nmap'],
+    'cloud_computing': ['aws', 'azure', 'gcp', 'kubernetes', 'docker', 'terraform', 'devops', 'ci/cd', 'jenkins', 'microservices', 'serverless'],
+    'ui_ux': ['figma', 'ui', 'ux', 'design', 'wireframe', 'prototype', 'adobe xd', 'sketch', 'user research', 'interaction design'],
+    'mobile_development': ['android', 'ios', 'flutter', 'react native', 'kotlin', 'swift', 'mobile', 'xamarin'],
 }
 
 COURSE_SUGGESTIONS = {

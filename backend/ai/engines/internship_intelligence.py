@@ -172,7 +172,7 @@ def task5_skill_gap(resume_text: str) -> dict[str, Any]:
     parsed = parse_resume(resume_text)
     profile = build_student_profile(resume_text)
     current_skills = parsed.get('skills', [])
-    career_domain = profile.get('career_domain', {}).get('domain', 'web_development')
+    career_domain = profile.get('career_domain', {}).get('domain', 'general_technology')
     domain_skills = {
         'web_development': ['React', 'Node.js', 'HTML/CSS', 'JavaScript', 'Next.js'],
         'ai_ml': ['Python', 'TensorFlow', 'ML pipelines', 'NLP', 'scikit-learn'],
@@ -180,9 +180,11 @@ def task5_skill_gap(resume_text: str) -> dict[str, Any]:
         'cybersecurity': ['Network security', 'Ethical hacking', 'SIEM', 'OWASP'],
         'cloud_computing': ['AWS', 'Azure', 'Docker', 'Kubernetes', 'Terraform'],
         'ui_ux': ['Figma', 'Wireframing', 'Prototyping', 'User research'],
-        'devops': ['CI/CD', 'Docker', 'Linux', 'Monitoring', 'IaC']
+        'devops': ['CI/CD', 'Docker', 'Linux', 'Monitoring', 'IaC'],
+        'mobile_development': ['Kotlin', 'Swift', 'Flutter', 'React Native', 'Firebase'],
+        'general_technology': ['Python', 'Git', 'Linux', 'SQL', 'Communication'],
     }
-    target = domain_skills.get(career_domain, domain_skills['web_development'])
+    target = domain_skills.get(career_domain, domain_skills['general_technology'])
     missing = [s for s in target if s not in current_skills]
     priority = missing[:3]
     learning_path = []
