@@ -266,10 +266,39 @@ const analyzeResumeAI = asyncHandler(async (req, res) => {
   if (pipeline?.ats) {
     Object.assign(resume, buildResumeSyncSet(pipeline));
   }
+  // Update analysisTimestamp and push to atsHistory (capped at 10)
+  resume.analysisTimestamp = new Date();
+  if (!Array.isArray(resume.atsHistory)) resume.atsHistory = [];
+  if (isPresentNumber(resolvedAts)) {
+    resume.atsHistory.push({
+      score: resolvedAts,
+      timestamp: new Date(),
+      breakdown: resume.breakdown || {},
+    });
+    if (resume.atsHistory.length > 10) resume.atsHistory.shift();
+  }
   await resume.save();
 
   if (isPresentNumber(resolvedAts)) {
     await User.findByIdAndUpdate(req.user._id, { atsScore: resolvedAts });
+  }
+
+  // Sync AIStudentProfile with the resume-sourced score so both sources agree.
+  // This runs AFTER resume.save() so the resume document is the authoritative value.
+  // We only set latestAtsScore / lastAnalyzedAt / lastResumeId — employabilityScore,
+  // internshipReadinessScore, and aiConfidenceScore are managed by buildAIProfileSet.
+  if (isPresentNumber(resolvedAts)) {
+    await AIStudentProfile.findOneAndUpdate(
+      { user: req.user._id },
+      {
+        $set: {
+          latestAtsScore: resolvedAts,
+          lastAnalyzedAt: new Date(),
+          lastResumeId: resume._id,
+        },
+      },
+      { upsert: true, new: true }
+    );
   }
 
   // Increment usage after successful analysis

@@ -34,6 +34,7 @@ const aiStudentProfileSchema = mongoose.Schema(
     latestMatchPercentage: { type: Number },
     aiConfidenceScore: { type: Number },
     lastAnalyzedAt: Date,
+    lastResumeId: { type: mongoose.Schema.Types.ObjectId, ref: 'Resume' },
     rawAnalysis: { type: mongoose.Schema.Types.Mixed },
     interests: [String],
     atsHistory: [{ score: Number, at: { type: Date, default: Date.now } }],

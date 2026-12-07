@@ -149,6 +149,10 @@ const uploadResume = asyncHandler(async (req, res) => {
       aiAnalysis,
       matchPercentage,
       aiConfidenceScore,
+      analysisTimestamp: new Date(),
+      atsHistory: scoreData.score != null
+        ? [{ score: scoreData.score, timestamp: new Date(), breakdown: scoreData.breakdown }]
+        : [],
     });
 
     await User.findByIdAndUpdate(authenticatedUserId, {

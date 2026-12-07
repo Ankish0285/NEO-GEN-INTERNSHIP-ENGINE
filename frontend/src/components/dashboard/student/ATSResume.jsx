@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Upload, FileText, CheckCircle, AlertCircle, Download,
   Loader2, XCircle, Award, Target, Zap, Lock, Crown,
@@ -453,6 +453,10 @@ const ATSResume = () => {
   const [isUploading, setIsUploading] = useState(false);
   const [jobDescription, setJobDescription] = useState('');
 
+  // Guard against stale responses: if the user uploads again before the first
+  // response arrives, discard the older response rather than overwriting the newer one.
+  const analysisRequestId = useRef(0);
+
   // Subscription / usage state
   const [usageData,    setUsageData]    = useState(null);   // { freeUsed, freeLimit, isSubscribed, subscription }
   const [loadingUsage, setLoadingUsage] = useState(true);
@@ -519,11 +523,19 @@ const ATSResume = () => {
     const ext = '.' + file.name.split('.').pop().toLowerCase();
     if (!['.pdf', '.doc', '.docx'].includes(ext)) { toast.error('Only PDF, DOC, and DOCX files are allowed'); return; }
 
+    // Stamp this request so a stale response from an earlier upload cannot overwrite
+    // the results of a later one (race condition guard).
+    const reqId = ++analysisRequestId.current;
+
     setIsUploading(true);
     const toastId = toast.loading('Uploading and analyzing resume…');
 
     try {
       const response = await resumeService.uploadResume(file, jobDescription.trim());
+
+      // If another upload was started after this one, discard this response.
+      if (analysisRequestId.current !== reqId) return;
+
       if (onUploadSuccess) onUploadSuccess(response);
 
       // Update local usage from the response if the backend returned it

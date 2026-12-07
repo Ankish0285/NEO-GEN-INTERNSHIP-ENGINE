@@ -31,7 +31,8 @@ const resumeSchema = mongoose.Schema(
       experience: { type: Number, default: 0 },
       education: { type: Number, default: 0 },
       completeness: { type: Number, default: 0 },
-      formatting: { type: Number, default: 0 }
+      formatting: { type: Number, default: 0 },
+      contact: { type: Number, default: 0 },
     },
     // Resume sections presence
     sections: {
@@ -54,6 +55,16 @@ const resumeSchema = mongoose.Schema(
     matchPercentage: { type: Number, default: 0 },
     selectionProbability: { type: Number, default: 0 },
     aiConfidenceScore: { type: Number, default: 0 },
+    // When the most recent analysis was run on this resume document
+    analysisTimestamp: { type: Date },
+    // Rolling history of ATS scores from each analysis (capped at 10)
+    atsHistory: [
+      {
+        score: { type: Number },
+        timestamp: { type: Date, default: Date.now },
+        breakdown: { type: mongoose.Schema.Types.Mixed },
+      },
+    ],
   },
   {
     timestamps: true,

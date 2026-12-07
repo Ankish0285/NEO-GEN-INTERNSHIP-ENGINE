@@ -126,7 +126,11 @@ const AIIntelligenceHub = () => {
     score: v.score ?? 0,
   }));
 
-  const atsScore = profile?.latestAtsScore ?? metrics?.atsScore ?? ats.ats_score ?? atsScoreData?.score ?? null;
+  // ATS score: canonical source is metrics.atsScore (from /metrics/student which uses
+  // Resume.atsScore as the first priority via pickAtsScore). Do NOT prefer
+  // profile.latestAtsScore, which is set by the async background pipeline and may
+  // differ from the actual Resume.atsScore.
+  const atsScore = metrics?.atsScore ?? profile?.latestAtsScore ?? ats.ats_score ?? atsScoreData?.score ?? null;
   const employability = profile?.employabilityScore ?? metrics?.employabilityScore ?? intel?.profile?.employability_score ?? null;
   const readiness = profile?.internshipReadinessScore ?? metrics?.internshipReadinessScore ?? intel?.profile?.internship_readiness_score ?? null;
 

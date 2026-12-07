@@ -15,26 +15,32 @@ const pickAnalyzedScore = (aiProfile, field) => {
   return isPresentNumber(value) ? value : null;
 };
 
+/**
+ * Priority order for ATS score (single source of truth):
+ *   1. Resume.atsScore — set at upload time and updated after every AI analysis.
+ *      This is the primary canonical value because it was written at the same time
+ *      the analysis was performed and is always tied to the specific resume document.
+ *   2. AIStudentProfile.latestAtsScore — only used as fallback when the resume
+ *      document is absent or carries no genuine score. The async pipeline may set
+ *      this to a slightly different value, so it must NOT take precedence over the
+ *      resume-sourced score.
+ *   3. User.atsScore — last resort legacy field.
+ */
 const pickAtsScore = ({ latestResume, user, aiProfile }) => {
-  if (hasCompletedAnalysis(aiProfile) && isPresentNumber(aiProfile.latestAtsScore)) {
-    return aiProfile.latestAtsScore;
-  }
+  // 1. Resume.atsScore — genuine when parsedText exists (resume was actually analysed)
   if (latestResume != null && isPresentNumber(latestResume.atsScore)) {
-    if (latestResume.aiAnalysis != null || hasCompletedAnalysis(aiProfile)) {
-      return latestResume.atsScore;
-    }
-    // Upload-time JS/AI ATS is a real pipeline result when parsed text exists
-    // and the document was scored (not a leftover schema default on an empty resume).
     if (
       typeof latestResume.parsedText === 'string' &&
-      latestResume.parsedText.length > 0 &&
-      (latestResume.keywordsMatched?.length > 0 ||
-        latestResume.suggestions?.length > 0 ||
-        latestResume.wordCount > 0)
+      latestResume.parsedText.length > 0
     ) {
       return latestResume.atsScore;
     }
   }
+  // 2. AIStudentProfile.latestAtsScore — fallback when resume score is absent
+  if (hasCompletedAnalysis(aiProfile) && isPresentNumber(aiProfile.latestAtsScore)) {
+    return aiProfile.latestAtsScore;
+  }
+  // 3. User.atsScore — last resort
   if (user != null && isPresentNumber(user.atsScore) && user.resumeUploaded === true) {
     if (hasCompletedAnalysis(aiProfile) || (latestResume && latestResume.parsedText)) {
       return user.atsScore;
