@@ -15,13 +15,50 @@ SOFT_SKILLS = [
 ]
 
 CAREER_DOMAINS = {
-    'web_development': ['react', 'javascript', 'html', 'css', 'node', 'frontend', 'backend', 'full stack', 'vue', 'angular', 'nextjs', 'webpack'],
-    'ai_ml': ['machine learning', 'tensorflow', 'pytorch', 'nlp', 'deep learning', 'data science', 'pandas', 'scikit', 'keras', 'neural', 'ai', 'ml', 'computer vision', 'llm', 'generative ai', 'artificial intelligence'],
-    'data_science': ['pandas', 'numpy', 'sql', 'statistics', 'data analysis', 'tableau', 'power bi', 'matplotlib', 'seaborn', 'data engineering', 'etl', 'spark'],
-    'cybersecurity': ['security', 'penetration', 'ethical hacking', 'firewall', 'siem', 'owasp', 'cryptography', 'ctf', 'vulnerability', 'kali', 'nmap'],
-    'cloud_computing': ['aws', 'azure', 'gcp', 'kubernetes', 'docker', 'terraform', 'devops', 'ci/cd', 'jenkins', 'microservices', 'serverless'],
-    'ui_ux': ['figma', 'ui', 'ux', 'design', 'wireframe', 'prototype', 'adobe xd', 'sketch', 'user research', 'interaction design'],
-    'mobile_development': ['android', 'ios', 'flutter', 'react native', 'kotlin', 'swift', 'mobile', 'xamarin'],
+    'web_development': [
+        'react', 'javascript', 'html', 'css', 'node', 'frontend', 'backend', 'full stack',
+        'vue', 'angular', 'nextjs', 'webpack', 'typescript', 'express', 'web development',
+        'responsive design', 'rest api', 'web app',
+    ],
+    'ai_ml': [
+        'machine learning', 'deep learning', 'tensorflow', 'pytorch', 'scikit-learn',
+        'nlp', 'natural language processing', 'computer vision', 'neural network',
+        'data science', 'pandas', 'numpy', 'keras', 'artificial intelligence',
+        'ml', 'ai', 'scikit', 'regression', 'classification', 'clustering',
+        'reinforcement learning', 'generative ai', 'llm', 'transformer', 'bert',
+        'opencv', 'matplotlib', 'seaborn', 'feature engineering', 'model training',
+    ],
+    'data_science': [
+        'pandas', 'numpy', 'sql', 'statistics', 'data analysis', 'tableau', 'power bi',
+        'matplotlib', 'seaborn', 'data engineering', 'etl', 'spark', 'hadoop',
+        'data visualization', 'business intelligence', 'excel', 'r programming',
+        'data pipeline', 'data warehouse', 'analytics',
+    ],
+    'cybersecurity': [
+        'cybersecurity', 'security', 'penetration testing', 'ethical hacking',
+        'firewall', 'siem', 'owasp', 'cryptography', 'ctf', 'vulnerability',
+        'kali linux', 'nmap', 'network security', 'malware', 'incident response',
+        'soc', 'threat hunting', 'wireshark', 'metasploit',
+    ],
+    'cloud_computing': [
+        'aws', 'azure', 'gcp', 'google cloud', 'kubernetes', 'docker', 'terraform',
+        'devops', 'ci/cd', 'jenkins', 'microservices', 'serverless', 'cloud',
+        'lambda', 'ec2', 's3', 'cloud native', 'infrastructure', 'ansible',
+    ],
+    'ui_ux': [
+        'figma', 'ui', 'ux', 'design', 'wireframe', 'prototype', 'adobe xd',
+        'sketch', 'user research', 'interaction design', 'user interface',
+        'user experience', 'typography', 'design system', 'usability',
+    ],
+    'mobile_development': [
+        'android', 'ios', 'flutter', 'react native', 'kotlin', 'swift',
+        'mobile development', 'mobile app', 'xamarin', 'firebase', 'dart',
+    ],
+    'devops': [
+        'devops', 'docker', 'kubernetes', 'ci/cd', 'jenkins', 'git', 'linux',
+        'ansible', 'terraform', 'monitoring', 'helm', 'bash', 'shell scripting',
+        'infrastructure as code', 'pipeline', 'automation',
+    ],
 }
 
 COURSE_SUGGESTIONS = {

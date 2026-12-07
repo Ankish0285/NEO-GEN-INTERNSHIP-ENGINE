@@ -19,17 +19,39 @@ DOMAIN_TECH = {
 }
 
 
-def predict_career_domain(skills: list[str]) -> dict[str, Any]:
-    if not skills:
+def predict_career_domain(skills: list[str], resume_text: str = '') -> dict[str, Any]:
+    """
+    Predict career domain from actual skills and resume text.
+    Uses both skill list AND raw resume text for accurate detection.
+    """
+    if not skills and not resume_text:
         return {'domain': 'general_technology', 'confidence': 40, 'scores': {}, 'label': 'Technology'}
-    lower = [s.lower() for s in skills]
+
+    # Build a combined text corpus from skills + resume for matching
+    skills_text = ' '.join(s.lower() for s in skills)
+    resume_lower = resume_text.lower() if resume_text else ''
+    combined = skills_text + ' ' + resume_lower
+
     scores = {}
     for domain, keywords in CAREER_DOMAINS.items():
-        hits = sum(1 for k in keywords if any(k in s or s in k for s in lower))
+        hits = 0
+        for k in keywords:
+            k_lower = k.lower()
+            # Count keyword occurrence in combined text (more occurrences = stronger signal)
+            count = combined.count(k_lower)
+            if count > 0:
+                # Weight: exact skill match counts more than resume mention
+                skill_match = sum(1 for s in skills if k_lower in s.lower() or s.lower() in k_lower)
+                hits += skill_match * 2 + min(count, 3)  # cap resume mentions at 3 per keyword
         scores[domain] = hits
+
+    # If all scores are 0, return general_technology
+    if max(scores.values()) == 0:
+        return {'domain': 'general_technology', 'confidence': 40, 'scores': scores, 'label': 'Technology'}
+
     best = max(scores, key=scores.get)
     total = sum(scores.values()) or 1
-    confidence = round(min(95, (scores[best] / total) * 100 + 30), 2)
+    confidence = round(min(95, (scores[best] / total) * 100 + 20), 2)
     label = best.replace('_', ' ').title()
     return {'domain': best, 'label': label, 'confidence': confidence, 'scores': scores}
 
@@ -58,7 +80,7 @@ def build_student_profile(
         'missing_skills': [],
     }
 
-    career = predict_career_domain(profile_skills)
+    career = predict_career_domain(profile_skills, resume_text or '')
     future_tech = DOMAIN_TECH.get(career['domain'], ['JavaScript', 'Cloud', 'Git'])[:5]
 
     strengths, weaknesses = [], []
