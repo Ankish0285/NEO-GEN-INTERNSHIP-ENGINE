@@ -18,7 +18,7 @@ const getStudentMetrics = asyncHandler(async (req, res) => {
   const [user, aiProfile, latestResume] = await Promise.all([
     User.findById(userId),
     AIStudentProfile.findOne({ user: userId }),
-    Resume.findOne({ user: userId }).sort({ createdAt: -1 }),
+    Resume.findOne({ user: userId }).sort({ updatedAt: -1 }),
   ]);
 
   // Prefer persisted AI pipeline scores. Schema default 0 is not a genuine result.

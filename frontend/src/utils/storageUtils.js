@@ -20,7 +20,9 @@ export const normalizeAtsPayload = (raw) => {
         missingKeywords: data.missingKeywords || [],
         resumeUploaded: data.resumeUploaded !== false,
         fileName: data.fileName,
+        fileUrl: data.fileUrl,
         uploadedAt: data.uploadedAt,
+        updatedAt: data.updatedAt,
     };
 };
 

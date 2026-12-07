@@ -685,13 +685,33 @@ const ATSResume = () => {
                     <div className="w-20 h-20 bg-[#fff0e0] text-[#FF9933] rounded-2xl flex items-center justify-center mb-6 shadow-sm border border-white/50 group-hover:scale-110 transition-transform duration-300">
                       <Upload size={40} />
                     </div>
-                    <h3 className="text-2xl font-bold text-[#111827] mb-2">Upload your resume</h3>
-                    <p className="text-sub mb-8 max-w-sm text-center leading-relaxed font-medium">
-                      Drag and drop your resume here, or click to browse.<br />
-                      <span className="mt-2 block text-xs font-semibold uppercase tracking-wider text-slate-600">
-                        PDF, DOC, DOCX · Max 10 MB
-                      </span>
-                    </p>
+                    {atsScoreData?.fileName ? (
+                      <>
+                        <div className="flex items-center gap-2 mb-3 px-4 py-2 bg-green-50 border border-green-200 rounded-xl">
+                          <CheckCircle size={16} className="text-green-600 shrink-0" />
+                          <span className="text-sm font-semibold text-green-800 truncate max-w-xs">
+                            {atsScoreData.fileName}
+                          </span>
+                        </div>
+                        <h3 className="text-xl font-bold text-[#111827] mb-2">Replace resume</h3>
+                        <p className="text-sub mb-8 max-w-sm text-center leading-relaxed font-medium">
+                          Upload a new file to replace your current resume and get a fresh analysis.<br />
+                          <span className="mt-2 block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                            PDF, DOC, DOCX · Max 10 MB
+                          </span>
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <h3 className="text-2xl font-bold text-[#111827] mb-2">Upload your resume</h3>
+                        <p className="text-sub mb-8 max-w-sm text-center leading-relaxed font-medium">
+                          Drag and drop your resume here, or click to browse.<br />
+                          <span className="mt-2 block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                            PDF, DOC, DOCX · Max 10 MB
+                          </span>
+                        </p>
+                      </>
+                    )}
                     {/* Job description (optional) */}
                     <div className="w-full max-w-sm mb-4">
                       <input
