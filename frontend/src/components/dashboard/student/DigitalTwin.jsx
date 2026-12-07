@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Brain, CheckCircle2, AlertCircle } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { getSkillEvidenceBreakdown, getMyCertificates } from '../../../services/careerService';
-import { getAIIntelligence } from '../../../services/aiService';
+import { getAIProfile } from '../../../services/aiService';
 import { Skeleton } from '../../ui/Skeleton';
 import Card from '../../ui/Card';
 
@@ -24,14 +24,16 @@ const DigitalTwin = () => {
     const fetchTwin = async () => {
       try {
         const [aiRes, breakdownRes, certsRes] = await Promise.allSettled([
-          getAIIntelligence(),
+          getAIProfile(),
           getSkillEvidenceBreakdown(),
           getMyCertificates(),
         ]);
 
+        // getAIProfile returns { success, profile, hasResume, ... }
+        // profile is the AIStudentProfile document (camelCase fields)
         const profile = aiRes.status === 'fulfilled'
-          ? (aiRes.value?.data || aiRes.value)
-          : {};
+          ? (aiRes.value?.profile || null)
+          : null;
         const breakdownRaw = breakdownRes.status === 'fulfilled'
           ? (breakdownRes.value?.data || breakdownRes.value)
           : {};

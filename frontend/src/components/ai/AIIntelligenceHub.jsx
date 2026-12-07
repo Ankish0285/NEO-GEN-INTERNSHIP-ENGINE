@@ -1,8 +1,9 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { motion } from 'framer-motion';
+import { useNavigate } from 'react-router-dom';
 import {
   Brain, Target, TrendingUp, AlertTriangle, Sparkles, RefreshCw, Zap,
-  GraduationCap, Route, BarChart3, Lock, Crown, Shield,
+  GraduationCap, Route, BarChart3, Lock, Crown, Shield, FileText, ArrowRight,
 } from 'lucide-react';
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, RadarChart,
@@ -24,6 +25,7 @@ const TABS = [
 ];
 
 const AIIntelligenceHub = () => {
+  const navigate = useNavigate();
   const { atsScoreData, metrics, refreshDashboard, refreshAtsScore, refreshAfterAnalysis } = useStudentDashboard();
   const {
     isSubscribed, isBlocked, freeUsed, freeLimit,
@@ -238,6 +240,33 @@ const AIIntelligenceHub = () => {
             <Crown size={15} className="inline mr-2 mb-0.5" />
             View Premium Plans
           </button>
+        </div>
+      )}
+
+      {/* ── No data banner (shown when no AI analysis exists and not subscription-blocked) ── */}
+      {!subBlocked && !profile && metrics?.dataStatus === 'no_resume' && (
+        <div className="rounded-xl border border-orange-200 bg-orange-50 p-6 text-center">
+          <FileText size={32} className="mx-auto text-orange-400 mb-3" />
+          <h3 className="text-base font-bold text-gray-900 mb-1">No resume analysis found</h3>
+          <p className="text-sm text-gray-500 mb-4 max-w-md mx-auto">
+            Please upload your resume and run ATS analysis to see your AI insights.
+          </p>
+          <button
+            type="button"
+            onClick={() => navigate('/dashboard/ats-resume')}
+            className="inline-flex items-center gap-2 px-5 py-2 rounded-xl text-sm font-bold text-white"
+            style={{ background: 'linear-gradient(135deg,#FF9933,#e68a2e)' }}
+          >
+            <ArrowRight size={14} />
+            Go to ATS Resume
+          </button>
+        </div>
+      )}
+      {!subBlocked && !profile && metrics?.dataStatus === 'partial' && (
+        <div className="rounded-xl border border-blue-200 bg-blue-50 p-4">
+          <p className="text-sm text-blue-700 font-medium text-center">
+            Resume uploaded but AI analysis is pending. Click <strong>Run AI Analysis</strong> above to generate your insights.
+          </p>
         </div>
       )}
 
