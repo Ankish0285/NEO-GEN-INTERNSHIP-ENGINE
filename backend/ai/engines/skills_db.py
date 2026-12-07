@@ -1,12 +1,34 @@
 """Shared skill & domain keyword database for NeoGen AI."""
 
 TECHNICAL_SKILLS = [
+    # Programming Languages
     'javascript', 'typescript', 'python', 'java', 'c++', 'c#', 'golang', 'rust', 'ruby', 'php',
-    'react', 'angular', 'vue', 'nextjs', 'node', 'express', 'django', 'flask', 'fastapi', 'spring',
-    'mongodb', 'mysql', 'postgresql', 'redis', 'aws', 'azure', 'gcp', 'docker', 'kubernetes',
-    'tensorflow', 'pytorch', 'scikit-learn', 'pandas', 'numpy', 'nlp', 'machine learning',
-    'data science', 'cybersecurity', 'figma', 'ui', 'ux', 'html', 'css', 'tailwind', 'graphql',
-    'git', 'linux', 'devops', 'blockchain', 'flutter', 'android', 'ios',
+    'kotlin', 'swift', 'scala', 'r', 'matlab', 'perl', 'bash', 'shell',
+    # Web Frontend
+    'react', 'angular', 'vue', 'nextjs', 'html', 'css', 'tailwind', 'bootstrap', 'sass',
+    'webpack', 'vite', 'redux', 'jquery', 'svelte',
+    # Web Backend
+    'node', 'express', 'django', 'flask', 'fastapi', 'spring', 'laravel', 'rails',
+    'graphql', 'rest api', 'microservices',
+    # Databases
+    'mongodb', 'mysql', 'postgresql', 'redis', 'sqlite', 'firebase', 'dynamodb',
+    'elasticsearch', 'cassandra',
+    # Cloud & DevOps
+    'aws', 'azure', 'gcp', 'docker', 'kubernetes', 'git', 'linux', 'devops',
+    'jenkins', 'terraform', 'ansible', 'ci/cd', 'github actions',
+    # AI / Machine Learning
+    'machine learning', 'deep learning', 'tensorflow', 'pytorch', 'keras',
+    'scikit-learn', 'scikit', 'pandas', 'numpy', 'nlp', 'natural language processing',
+    'computer vision', 'neural network', 'artificial intelligence', 'data science',
+    'matplotlib', 'seaborn', 'opencv', 'huggingface', 'transformers', 'bert',
+    'generative ai', 'llm', 'reinforcement learning', 'random forest', 'xgboost',
+    'feature engineering', 'model deployment', 'ml', 'ai',
+    # Data
+    'sql', 'tableau', 'power bi', 'statistics', 'data analysis', 'data engineering',
+    'spark', 'hadoop', 'etl', 'data pipeline',
+    # Other
+    'cybersecurity', 'blockchain', 'flutter', 'android', 'ios', 'react native',
+    'figma', 'ui', 'ux', 'photoshop', 'unity', 'unreal',
 ]
 
 SOFT_SKILLS = [

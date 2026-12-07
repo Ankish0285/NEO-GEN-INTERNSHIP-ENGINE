@@ -10,9 +10,16 @@ def _find_skills(text: str, keywords: list[str]) -> list[str]:
     lower = text.lower()
     found = []
     for kw in keywords:
-        pattern = r'\b' + re.escape(kw) + r'\b'
-        if re.search(pattern, lower):
-            found.append(kw)
+        kw_lower = kw.lower()
+        # For multi-word skills (e.g. "machine learning"), use simple substring match
+        # For single-word skills, use word boundary to avoid false positives
+        if ' ' in kw_lower or any(c in kw_lower for c in ['+', '#', '/']):
+            if kw_lower in lower:
+                found.append(kw)
+        else:
+            pattern = r'\b' + re.escape(kw_lower) + r'\b'
+            if re.search(pattern, lower):
+                found.append(kw)
     return sorted(set(found))
 
 
