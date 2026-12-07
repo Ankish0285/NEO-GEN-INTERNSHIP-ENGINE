@@ -262,6 +262,14 @@ const AIIntelligenceHub = () => {
           </button>
         </div>
       )}
+      {!subBlocked && !profile && metrics?.dataStatus === 'pending' && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
+          <p className="text-sm text-amber-700 font-medium text-center">
+            Your resume is still being processed. Once parsing completes, click <strong>Run AI Analysis</strong> to generate your AI insights.
+          </p>
+        </div>
+      )}
+
       {!subBlocked && !profile && metrics?.dataStatus === 'partial' && (
         <div className="rounded-xl border border-blue-200 bg-blue-50 p-4">
           <p className="text-sm text-blue-700 font-medium text-center">
